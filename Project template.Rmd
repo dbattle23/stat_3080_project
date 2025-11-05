@@ -1,0 +1,85 @@
+---
+title: "Project Part 1" 
+author: "Daniel Battle"
+fontsize: 12pt
+geometry: margin=1in
+urlcolor: black
+output: pdf_document
+header-includes:
+- \usepackage{setspace}
+- \onehalfspacing
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, highlight=FALSE)
+library(ggplot2)
+```
+
+```{r, echo=FALSE, warning=FALSE, message=FALSE}
+data <- read.csv('nfl_team_offense_2024.csv')
+
+# Formatting row and column names
+colnames(data) <- data[1,]
+data = data[2:33,]
+rownames(data) <- data[,1]
+data = data[,-1]
+data$Att = as.integer(data$Att)
+data$TO = as.integer(data$TO)
+
+# Creating relevant additional columns
+data$Pass_Group <- ifelse(data$Att >= 550, ">= 550 Attempts", "< 550 Attempts")
+data$Pass_Group <- factor(data$Pass_Group, levels = c("< 550 Attempts", ">= 550 Attempts"))
+data$TO_per_100 <- data$TO / data$Att * 100
+```
+
+Link to repository: https://github.com/dbattle23/stat_3080_project
+
+## Introduction
+Turnovers are one of the most important factors in winning football games. It is widely accepted that the best offenses generally do a good job of protecting the ball, while those that turn the ball over frequently struggle to sustain drives and score points. However, offensive style may also play a role in turnover frequency. In particular, passing plays may carry a higher risk of turnovers than rushing plays due to the possibility of throwing interceptions. This project investigates whether this effect exists using data from the 2024 NFL season. In particular, the research question is, "Do NFL teams that throw more passes also commit more turnovers?" 
+
+## Data Summary
+The data used for this analysis consists of season-long NFL team offensive statistics aggregated by Pro Football Reference (https://www.pro-football-reference.com/years/2024/). These records include cumulative team-level totals and per-game averages for offensive and defensive categories such as passing, rushing, turnovers, first downs, and points scored. Pro Football Reference compiles its data directly from official NFL game reports, and all statistics are measured according to league reporting standards. Because all 32 NFL teams are represented, the data represents the full population of 2024 NFL teams rather than a sample. For this analysis, the main variables of interest are Pass Attempts (Att) and Total Turnovers (TO). We also added a factor Pass_Group to measure whether a team passed the ball at least 550 times or not, and computed an additional column, TO_per_100, representing the number of turnovers a team committed per 100 pass attempts. The dataset contained complete values for all teams, so only minor cleaning steps were needed such as formatting the column and row names. This data is appropriate for addressing the research question because it provides complete, reliable measures of both passing frequency and turnover totals for every team in the league, which will allow us to explore the relationship between these quantitative variables using graphical and numerical summaries.
+
+## Exploratory Analysis
+
+```{r, echo=FALSE}
+
+# Numerical summary calculations
+corr_val <- round(cor(data$Att, data$TO), 3)
+mean_low  <- round(mean(data$TO[data$Att < 550]), 2)
+mean_high <- round(mean(data$TO[data$Att >= 550]), 2)
+
+# Table for displaying numerical summaries
+num_summary <- data.frame(
+  Metric = c("Correlation (Att, TO)", 
+             "Mean TO (<550 pass attempts)", 
+             "Mean TO (>=550 pass attempts)"),
+  Value = c(corr_val, mean_low, mean_high)
+)
+num_summary
+
+# Scatter plot
+ggplot(data, aes(x = Att, y = TO)) +
+  geom_point(color = "darkred", size = 3) +
+  labs(title = "Relationship Between Pass Attempts and Turnovers",
+       x = "Pass Attempts", y = "Turnovers")
+
+# Box plot
+ggplot(data, aes(x = Pass_Group, y = TO_per_100)) +
+  geom_boxplot(fill = "orange", color = "steelblue") +
+  labs(title = "Turnover Rate by Pass Volume",
+       x = "Pass Attempts (median = 550)", 
+       y = "Turnovers per 100 pass attempts",
+       caption = "Higher group = more pass-heavy teams")
+```
+
+## Conclusions
+
+The correlation between (Total) Pass Attempts and Turnovers is 0.454 which suggests a positive relationship between these two variables, which is further supported by the apparent positive trend in the scatterplot. Additionally, the teams with higher pass attempts had higher average turnovers (21.35) than those with fewer pass attempts (19.67). These summaries seem to support our hypothesis that teams that pass more also commit more total turnovers, but we also want to investigate whether total pass attempts has any relationship with turnover rate per pass attempt. The boxplot compares the distribution of turnover rates between teams with at least 550 pass attempts and those with fewer than 550 pass attempts. It shows a lower mean and slightly lower 1st and 3rd quartiles for the teams with more pass attempts, indicating that turnover rates per pass are not higher for teams that pass more. Overall, these numerical and graphical summaries show that teams with more total pass attempts do commit more total turnovers, but they do not commit more turnovers per pass attempt. In the context of the research topic, this seems to imply that pass plays are naturally more turnover-prone than run plays.
+
+
+\newpage
+## References
+Data Source: Pro-Football-Reference https://www.pro-football-reference.com/years/2024/
+
+
